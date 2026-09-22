@@ -4132,23 +4132,16 @@ export const backendApi = {
   },
 
   async createWalletTransfer(
-    session: BackendSession,
-    source: WalletTransferAccount,
-    input: WalletTransferInput,
-    idempotencyKey: string,
-    signal?: AbortSignal,
+    _session: BackendSession,
+    _source: WalletTransferAccount,
+    _input: WalletTransferInput,
+    _idempotencyKey: string,
+    _signal?: AbortSignal,
   ): Promise<WalletOperationActivity> {
-    requireSandboxTestWalletRuntime(session);
-    const { path, init } = buildWalletTransferRequest(source, input, idempotencyKey);
-    return normalizeWalletTransferResponse(
-      await request<string>(
-        path,
-        { ...init, signal },
-        "text",
-        WALLET_TRANSFER_RESPONSE_MAX_JSON_BYTES,
-      ),
-      source,
-      input,
+    throw new BackendApiError(
+      0,
+      "frontend-disabled",
+      "Internal Wallet transfers are temporarily unavailable",
     );
   },
 

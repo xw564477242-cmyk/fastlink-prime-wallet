@@ -117,78 +117,41 @@ function installFetch(responder: (call: FetchCall) => Response | Promise<Respons
 }
 
 describe(`Internal Wallet transfer consumer integration (${testEnvironment()})`, () => {
-  it("reads allowlisted accounts then submits one exact authenticated transfer", async () => {
-    const calls = installFetch((call) =>
-      String(call.input).endsWith("/v1/wallet/accounts")
-        ? jsonResponse([accountWire()])
-        : jsonResponse(operationWire(), 201),
-    );
+  it("keeps allowlisted account reads while blocking the transfer write", async () => {
+    const calls = installFetch(() => jsonResponse([accountWire()]));
     const currentSession = session();
     const accounts = await backendApi.walletTransferAccounts(currentSession);
-    const operation = await backendApi.createWalletTransfer(
-      currentSession,
-      accounts[0]!,
-      { destinationAccountId: "account-destination-02", amount: "25.000" },
-      "123e4567-e89b-42d3-a456-426614174000",
-    );
+    await expect(
+      backendApi.createWalletTransfer(
+        currentSession,
+        accounts[0]!,
+        { destinationAccountId: "account-destination-02", amount: "25.000" },
+        "123e4567-e89b-42d3-a456-426614174000",
+      ),
+    ).rejects.toMatchObject({ status: 0, traceId: "frontend-disabled" });
 
     expect(accounts).toEqual([source()]);
-    expect(operation).toEqual({
-      id: "operation-transfer-01",
-      type: "internal_transfer",
-      status: "completed",
-      assetCode: "USD",
-      amount: "25",
-      direction: "outgoing",
-      createdAt: updatedAt,
-      completedAt: updatedAt,
-      updatedAt,
-    });
-    expect(JSON.stringify({ accounts, operation })).not.toMatch(
-      /accountCode|provider|journal|trace|secret/i,
-    );
-    expect(calls).toHaveLength(2);
+    expect(JSON.stringify({ accounts })).not.toMatch(/accountCode|provider|journal|trace|secret/i);
+    expect(calls).toHaveLength(1);
     expect(String(calls[0]?.input)).toBe("/api/v1/wallet/accounts");
     expect((calls[0]?.init?.method ?? "GET").toUpperCase()).toBe("GET");
-    expect(String(calls[1]?.input)).toBe("/api/v1/wallet/transfers");
-    expect(calls[1]?.init?.method).toBe("POST");
-    expect(new Headers(calls[1]?.init?.headers).get("idempotency-key")).toBe(
-      "123e4567-e89b-42d3-a456-426614174000",
-    );
-    expect(JSON.parse(String(calls[1]?.init?.body))).toEqual({
-      sourceAccountId: "account-source-01",
-      destinationAccountId: "account-destination-02",
-      assetCode: "USD",
-      amount: "25",
-    });
     expect(calls.every((call) => call.init?.credentials === "include")).toBe(true);
     expect(calls.every((call) => call.init?.cache === "no-store")).toBe(true);
   });
 
-  it("replays the same canonical key and body idempotently", async () => {
-    const cache = new Map<string, string>();
-    const calls = installFetch((call) => {
-      const headers = new Headers(call.init?.headers);
-      const key = headers.get("idempotency-key") ?? "";
-      const body = String(call.init?.body);
-      const fingerprint = `${key}\u0000${body}`;
-      const existing = cache.get(fingerprint);
-      if (existing) return new Response(existing, { status: 201 });
-      const serialized = JSON.stringify(operationWire());
-      cache.set(fingerprint, serialized);
-      return new Response(serialized, { status: 201 });
+  it("blocks repeated direct transfer calls before fetch", async () => {
+    const calls = installFetch(() => {
+      throw new Error("disabled transfer must not reach fetch");
     });
     const key = "123e4567-e89b-42d3-a456-426614174000";
     const input = { destinationAccountId: "account-destination-02", amount: "25" };
-    const first = await backendApi.createWalletTransfer(session(), source(), input, key);
-    const replay = await backendApi.createWalletTransfer(session(), source(), input, key);
-
-    expect(replay).toEqual(first);
-    expect(cache).toHaveLength(1);
-    expect(calls).toHaveLength(2);
-    expect(new Headers(calls[0]?.init?.headers).get("idempotency-key")).toBe(key);
-    expect(new Headers(calls[1]?.init?.headers).get("idempotency-key")).toBe(key);
-    expect(calls[1]?.init?.body).toBe(calls[0]?.init?.body);
+    await expect(backendApi.createWalletTransfer(session(), source(), input, key)).rejects.toThrow(
+      "Internal Wallet transfers are temporarily unavailable",
+    );
+    await expect(backendApi.createWalletTransfer(session(), source(), input, key)).rejects.toThrow(
+      "Internal Wallet transfers are temporarily unavailable",
+    );
+    expect(calls).toHaveLength(0);
   });
 
   it("locks a pending submit and gives the next accepted submit a distinct canonical key", () => {

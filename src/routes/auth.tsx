@@ -10,17 +10,16 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "FastLink — Sign in" },
-      { name: "description", content: "Sign in or register for FastLink." },
+      { name: "description", content: "Sign in to FastLink." },
     ],
   }),
   component: AuthPage,
 });
 
-function AuthPage() {
+export function AuthPage() {
   const navigate = useNavigate();
   const { t } = useLang();
   const { connect, session } = useBackendSession();
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [tenantId, setTenantId] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,7 +36,7 @@ function AuthPage() {
     try {
       await connect(
         { tenantId: tenantId.trim(), email: email.trim().toLowerCase(), password },
-        mode,
+        "login",
       );
       setStatus("success");
       setTimeout(() => navigate({ to: "/" }), 600);
@@ -57,9 +56,7 @@ function AuthPage() {
         >
           FL
         </div>
-        <h1 className="mt-4 text-center font-display text-2xl font-bold">
-          {mode === "login" ? "Sign in to FastLink" : "Create your FastLink account"}
-        </h1>
+        <h1 className="mt-4 text-center font-display text-2xl font-bold">Sign in to FastLink</h1>
         <p className="mt-1 text-center text-xs text-muted-foreground">
           Your secure Backend session is stored in an HttpOnly cookie, never in browser storage.
         </p>
@@ -74,22 +71,7 @@ function AuthPage() {
           </p>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-border/60 bg-surface/60 p-1">
-          {(["login", "register"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setMode(value)}
-              className={`rounded-xl px-3 py-2 text-xs font-semibold ${
-                mode === value ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-              }`}
-            >
-              {value === "login" ? "Sign in" : "Register"}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-4 space-y-3">
+        <div className="mt-5 space-y-3">
           <Field
             icon={<Building2 className="h-4 w-4" />}
             value={tenantId}
@@ -111,7 +93,7 @@ function AuthPage() {
             onChange={setPassword}
             placeholder="Password"
             type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            autoComplete="current-password"
           />
         </div>
 
@@ -122,7 +104,7 @@ function AuthPage() {
         >
           {status === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
           {status === "success" && <CheckCircle2 className="h-4 w-4" />}
-          {status === "idle" && (mode === "login" ? "Sign in securely" : "Register securely")}
+          {status === "idle" && "Sign in securely"}
           {status === "pending" && t("common.processing")}
           {status === "success" && t("common.success")}
         </button>

@@ -37,9 +37,9 @@ export function HomePage() {
   const actions = [
     { icon: ArrowDownToLine, label: t("home.deposit"), href: "/deposit" as const },
     { icon: ArrowUpFromLine, label: t("home.withdraw"), href: "/withdraw" as const },
-    { icon: ArrowLeftRight, label: t("home.convert"), href: "/convert" as const },
+    { icon: ArrowLeftRight, label: t("home.convert"), href: null },
     { icon: QrCode, label: t("home.pay"), href: "/pay" as const },
-    { icon: Send, label: t("home.transfer"), href: "/transfer" as const },
+    { icon: Send, label: t("home.transfer"), href: null },
     { icon: CreditCard, label: t("home.cards"), href: "/cards" as const },
   ];
 
@@ -138,18 +138,35 @@ export function HomePage() {
       </div>
 
       <div className="mx-6 mt-6 grid grid-cols-3 gap-2">
-        {actions.map((action) => (
-          <Link
-            key={action.label}
-            to={action.href}
-            className="flex flex-col items-center gap-2 rounded-2xl bg-surface py-4 transition-transform active:scale-95"
-          >
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/15 text-primary">
-              <action.icon className="h-5 w-5" />
+        {actions.map((action) => {
+          const content = (
+            <>
+              <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/15 text-primary">
+                <action.icon className="h-5 w-5" />
+              </div>
+              <span className="text-[11px] font-medium">{action.label}</span>
+              {!action.href && <span className="text-[9px] text-muted-foreground">暂不可用</span>}
+            </>
+          );
+
+          return action.href ? (
+            <Link
+              key={action.label}
+              to={action.href}
+              className="flex flex-col items-center gap-2 rounded-2xl bg-surface py-4 transition-transform active:scale-95"
+            >
+              {content}
+            </Link>
+          ) : (
+            <div
+              key={action.label}
+              aria-disabled="true"
+              className="flex cursor-not-allowed flex-col items-center gap-2 rounded-2xl bg-surface py-4 opacity-55"
+            >
+              {content}
             </div>
-            <span className="text-[11px] font-medium">{action.label}</span>
-          </Link>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mx-6 mt-6">

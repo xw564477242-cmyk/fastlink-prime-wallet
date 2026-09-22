@@ -116,6 +116,12 @@ describe("Card request isolation", () => {
     await mount(HomePage);
     expect(JSON.stringify(renderer?.toJSON())).toContain("暂未接入");
     expect(requests).toEqual([]);
+    const links = renderer?.root.findAllByType("a").map((link) => link.props.to) ?? [];
+    expect(links).not.toContain("/convert");
+    expect(links).not.toContain("/transfer");
+    expect(renderer?.root.findAll((node) => node.props["aria-disabled"] === "true")).toHaveLength(
+      2,
+    );
     for (const button of renderer?.root.findAllByType("button") ?? []) {
       await act(async () => {
         button.props.onClick?.();
