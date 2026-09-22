@@ -103,6 +103,13 @@ async function proxyBackendRequest(request: Request, env: WorkerEnvironment): Pr
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
   headers.set("x-fastlink-api-proxy", env.FASTLINK_PROXY_ID?.trim() || "prime-dev");
+  // Keep the upstream environment header visible; this only identifies the wallet build.
+  const buildEnvironment = import.meta.env.VITE_FASTLINK_ENVIRONMENT?.trim().toUpperCase();
+  if (buildEnvironment === "SANDBOX" || buildEnvironment === "TEST") {
+    headers.set("x-fastlink-wallet-environment", buildEnvironment);
+  } else {
+    headers.delete("x-fastlink-wallet-environment");
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

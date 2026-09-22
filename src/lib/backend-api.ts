@@ -6,6 +6,12 @@ import {
   type FxQuote,
   type FxQuoteInput,
 } from "./fx-quote-contract";
+import {
+  normalizeCregisCreatedDeposit,
+  normalizeCregisDepositOrder,
+  validateCregisDepositInput,
+  type CregisDepositInput,
+} from "./cregis-deposit-contract";
 
 export type FastLinkEnvironment = "LOCAL" | "SANDBOX" | "TEST" | "UAT" | "PRODUCTION";
 
@@ -541,6 +547,23 @@ function requireRuntime(): { apiUrl: string; environment: FastLinkEnvironment } 
     apiUrl: backendRuntime.apiUrl,
     environment: backendRuntime.environment,
   };
+}
+
+function requireCregisSandboxSession(session: BackendSession): void {
+  const runtime = requireRuntime();
+  if (
+    runtime.apiUrl !== "/api" ||
+    runtime.environment !== "SANDBOX" ||
+    session.environment !== runtime.environment ||
+    typeof session.expiresAt !== "string" ||
+    !Number.isFinite(Date.parse(session.expiresAt)) ||
+    Date.parse(session.expiresAt) <= Date.now() ||
+    ![session.actorId, session.tenantId, session.customerId].every(
+      (part) => typeof part === "string" && part.length > 0,
+    )
+  ) {
+    throw new BackendApiError(0, "runtime", "SANDBOX session required for deposit");
+  }
 }
 
 function requireSandboxTestCardMutationRuntime(): void {
@@ -3789,6 +3812,44 @@ export const backendApi = {
 
   session() {
     return request<BackendSession>("/v1/session");
+  },
+
+  async createCregisDeposit(
+    session: BackendSession,
+    input: CregisDepositInput,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ) {
+    requireCregisSandboxSession(session);
+    if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) {
+      throw new Error("Invalid deposit idempotency key");
+    }
+    if (input.assetCode !== "USDT") throw new Error("Invalid deposit asset");
+    validateCregisDepositInput(input.networkId, input.amount);
+    const raw = await request<unknown>("/v2/wallet/third-party/deposits", {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify(input),
+      signal,
+    });
+    return normalizeCregisCreatedDeposit(raw, input);
+  },
+
+  async cregisDepositOrder(
+    session: BackendSession,
+    expectedId: string,
+    expected: CregisDepositInput,
+    signal?: AbortSignal,
+  ) {
+    requireCregisSandboxSession(session);
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(expectedId)) {
+      throw new Error("Invalid deposit order identifier");
+    }
+    const raw = await request<unknown>(
+      `/v2/wallet/third-party/orders/${encodeURIComponent(expectedId)}`,
+      { signal },
+    );
+    return normalizeCregisDepositOrder(raw, expected, expectedId);
   },
 
   async createFxQuotePreview(

@@ -11,12 +11,10 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  AlertTriangle,
   RefreshCw,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useLang } from "@/lib/i18n";
-import { backendApi, type WalletCard, type WalletCardTransaction } from "@/lib/backend-api";
 import { useBackendSession } from "@/lib/backend-session";
 import { useHomeWalletBalances } from "@/hooks/use-home-wallet-balances";
 
@@ -30,59 +28,11 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-function HomePage() {
+export function HomePage() {
   const [hidden, setHidden] = useState(false);
-  const [cards, setCards] = useState<WalletCard[]>([]);
-  const [transactions, setTransactions] = useState<WalletCardTransaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const { t } = useLang();
   const { session, invalidate } = useBackendSession();
   const walletBalances = useHomeWalletBalances(session, invalidate);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      setError(null);
-      setCards([]);
-      setTransactions([]);
-      try {
-        if (!session) throw new Error("Authenticated session is required");
-        const { cards: rows } = await backendApi.listCards();
-        const groups = await Promise.all(
-          rows.map((card) => backendApi.cardTransactions(session, card.cardId, { limit: 4 })),
-        );
-        if (cancelled) return;
-        setCards(rows);
-        setTransactions(
-          groups
-            .flatMap((page) => page.transactions)
-            .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
-            .slice(0, 4),
-        );
-      } catch (reason) {
-        if (!cancelled) {
-          setCards([]);
-          setTransactions([]);
-          setError(reason instanceof Error ? reason.message : "Railway Backend is unavailable");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [session]);
-
-  const cardTotals = useMemo(() => {
-    const grouped = new Map<string, number>();
-    for (const card of cards) {
-      grouped.set(card.currency, (grouped.get(card.currency) ?? 0) + card.balance);
-    }
-    return [...grouped.entries()];
-  }, [cards]);
 
   const actions = [
     { icon: ArrowDownToLine, label: t("home.deposit"), href: "/deposit" as const },
@@ -183,34 +133,9 @@ function HomePage() {
             label={t("home.fiat")}
             value={hidden ? "••••" : "Unavailable"}
           />
-          <MiniStat
-            to="/assets/cards"
-            label={t("home.card")}
-            value={
-              hidden
-                ? "••••"
-                : cardTotals.length
-                  ? cardTotals
-                      .map(([currency, value]) => `${value.toFixed(2)} ${currency}`)
-                      .join(" · ")
-                  : "Unavailable"
-            }
-            tone="accent"
-          />
+          <MiniStat to="/assets/cards" label={t("home.card")} value="暂未接入" tone="accent" />
         </div>
       </div>
-
-      {loading && (
-        <div className="mx-6 mt-4 flex items-center gap-2 rounded-2xl bg-surface p-4 text-xs text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading Railway Backend data
-        </div>
-      )}
-      {!loading && error && (
-        <div className="mx-6 mt-4 flex gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-xs text-destructive">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{error} · No stale data displayed.</span>
-        </div>
-      )}
 
       <div className="mx-6 mt-6 grid grid-cols-3 gap-2">
         {actions.map((action) => (
@@ -234,31 +159,8 @@ function HomePage() {
             {t("home.seeAll")}
           </Link>
         </div>
-        <div className="mt-3 space-y-2">
-          {transactions.map((transaction) => (
-            <div
-              key={transaction.id}
-              className="flex items-center gap-3 rounded-2xl bg-surface p-4"
-            >
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{transaction.merchant}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(transaction.timestamp).toLocaleString()}
-                </p>
-              </div>
-              <p translate="no" className="shrink-0 text-sm font-semibold tabular-nums">
-                {transaction.amountMinor} {transaction.currency} minor units
-              </p>
-            </div>
-          ))}
-          {!loading && !error && transactions.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
-              No transactions returned by Railway Backend.
-            </div>
-          )}
+        <div className="mt-3 rounded-2xl border border-dashed border-border/60 p-6 text-center text-xs text-muted-foreground">
+          卡片流水暂未接入
         </div>
       </div>
     </MobileShell>

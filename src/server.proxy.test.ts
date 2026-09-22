@@ -91,6 +91,39 @@ describe("Worker proxy identity compatibility", () => {
     expect(response.headers.get("x-fastlink-api-proxy")).toBe("prime-test");
   });
 
+  it("reports the wallet build separately from an upstream environment mismatch", async () => {
+    const fetchMock = upstream(
+      new Response("ok", {
+        headers: {
+          "x-fastlink-environment": "PRODUCTION",
+          "x-fastlink-wallet-environment": "PRODUCTION",
+        },
+      }),
+    );
+    const response = await worker.fetch(
+      new Request(publicOrigin + "/api/diagnostic", {
+        headers: {
+          "x-fastlink-environment": "PRODUCTION",
+          "x-fastlink-wallet-environment": "PRODUCTION",
+        },
+      }),
+      environment("prime-test"),
+      {},
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toBe(origin + "/api/diagnostic");
+    expect(response.headers.get("x-fastlink-api-proxy")).toBe("prime-test");
+    expect(response.headers.get("x-fastlink-environment")).toBe("PRODUCTION");
+    const configuredBuildEnvironment = process.env.VITE_FASTLINK_ENVIRONMENT;
+    expect(response.headers.get("x-fastlink-wallet-environment")).toBe(
+      configuredBuildEnvironment === "SANDBOX" || configuredBuildEnvironment === "TEST"
+        ? configuredBuildEnvironment
+        : null,
+    );
+    expect(response.headers.get("x-fastlink-wallet-environment")).not.toBe("PRODUCTION");
+  });
+
   it.each([401, 403, 422, 503])(
     "preserves upstream error %i and cookies without authenticating locally",
     async (status) => {

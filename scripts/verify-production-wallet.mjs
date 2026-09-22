@@ -102,7 +102,6 @@ const cardStatusHook = await readFile(
   new URL("src/hooks/use-card-status-mutation.ts", root),
   "utf8",
 );
-const cardPage = await readFile(new URL("src/routes/cards.tsx", root), "utf8");
 const cardStatusRequirements = [
   [backendClient, "requireSandboxTestCardMutationRuntime", "SANDBOX/TEST runtime gate"],
   [backendClient, 'credentials: "include"', "browser-managed Cookie session"],
@@ -118,11 +117,22 @@ const cardStatusRequirements = [
     'invalidateSession?.(session, "EXPLICIT_401")',
     "current Card mutation 401 invalidation",
   ],
-  [cardPage, "cardStatusMutation.retryPending", "visible explicit retry control"],
-  [cardPage, "cardStatusMutation.conflictPending", "visible conflict isolation"],
 ];
 for (const [content, required, reason] of cardStatusRequirements) {
   if (!content.includes(required)) failures.push(`Card freeze/unfreeze: missing ${reason}`);
+}
+
+for (const path of [
+  "src/routes/index.tsx",
+  "src/routes/cards.tsx",
+  "src/routes/assets.cards.tsx",
+  "src/routes/history.tsx",
+]) {
+  const page = await readFile(new URL(path, root), "utf8");
+  if (!page.includes("暂未接入")) failures.push(`${path}: missing Card placeholder`);
+  if (/\buseCard[A-Za-z]*\b|\bbackendApi\./.test(page)) {
+    failures.push(`${path}: Card placeholder still mounts a Card hook or direct API call`);
+  }
 }
 
 const digitalAssetHook = await readFile(
