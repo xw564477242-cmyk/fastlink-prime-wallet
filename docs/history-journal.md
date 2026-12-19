@@ -39,3 +39,23 @@
 - 验证结果：本地 2 个测试套件、23 个测试全部通过，Nest 构建成功；DEV 五表、ACL、RLS、force-RLS、安全字段、Cregis 配置、租户隔离和 Thredd MOCK 全部通过；health/readiness 均为 200。
 - 决策理由：保留正式迁移可重复执行能力，不直接写 Prisma 迁移元数据；后续由获批的正常部署执行 `prisma migrate deploy` 并登记迁移。
 - 仓库状态：无 commit、无 push、无远程源码部署。
+
+## 2026-09-09 - Cregis 联调客户端安全熔断
+
+- 当前子任务：执行方案 A 的 Railway 静态出口与 Cregis 沙箱联调前置配置。
+- Railway 结果：DEV Workspace 已升级为 Pro；`fastlink-backend-dev` 已启用 3 个共享静态出口 IPv4（`162.220.232.251`、`152.55.177.192`、`152.55.177.193`）并完成重部署；health/readiness 均为 200，database/schema 均为 READY。
+- Cregis 客户端核验：官方下载页仍提供 2026-08-06 发布的 3.7.5；Apple Silicon 与 Intel 两个 DMG 均通过镜像 CRC 校验，但镜像内原始 `Cregis.app` 均未通过 macOS 严格代码签名和 Gatekeeper 校验。
+- 处理结果：未移除 quarantine、未绕过 Gatekeeper、未强制运行；已终止无响应进程并卸载只读镜像。IP Allowlist、USDT-TRC20 支付币种和沙箱结算地址尚未写入。
+- 决策理由：生产级联调不得使用签名无效的资金管理客户端；按照安全性优先与异常立即熔断规则停止阶段二，不开启 Cregis TEST 执行窗口，不执行外部订单调用。
+- 环境影响：未触碰 TEST/PROD，未修改 Cregis 密钥、生产配置或资金数据；Intel 安装包仅下载至系统临时目录用于只读核验。
+- 后续恢复条件：Cregis 官方提供可通过 Gatekeeper 校验的 macOS 安装包，或在受信任设备上的已验证 Cregis 客户端完成沙箱项目配置；满足后继续阶段三前置核验。
+
+## 2026-09-09 - Cregis IP Allowlist 与联调前置核验
+
+- 当前子任务：接收沙箱 IP Allowlist 完成事实，并执行联调前置三项只读核验。
+- Allowlist 结果：用户确认 Cregis Payment Engine 沙箱项目已配置 Railway DEV 的 3 个共享静态出口 IPv4；Railway 回读确认 Static IPs 与 High Availability 均为 enabled，地址与已登记清单一致。
+- IP 连通性：从 `fastlink-backend-dev/development-A` 容器访问 Cregis `/api/v2/checkout`，建立连接并收到 HTTP 200；业务体返回 `B0001/HttpRequestMethodNotSupportedException`，符合使用 GET 进行路由可达探针的预期。
+- 配置完整性：容器内使用 `DEV_SEED_PASSWORD` 完成内存态登录，令牌不落盘、不回显；只读 GET 返回 HTTP 200，`providerType=CREGIS`、`providerEnvironment=TEST`、`isEnabled=true`、`hasSecretReferences=true`。
+- 服务健康：`/api/health` 与 `/api/health/readiness` 均返回 HTTP 200；既有 readiness 基线保持有效。
+- 当前门禁：尚未收到沙箱项目 `USDT-TRC20` 支付币种与 TRC20 沙箱结算地址已启用的确认，因此未开启编译期目录或 60 分钟运行时 TEST 窗口，未创建测试订单。
+- 安全影响：全程仅 DEV，只读核验；无密码、令牌、密钥或完整钱包地址输出，无 TEST/PROD 变更。
