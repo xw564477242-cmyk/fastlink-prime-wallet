@@ -1,0 +1,40 @@
+{
+  "account_id": "",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "public",
+    "run_worker_first": true
+  },
+  "compatibility_date": "2026-07-25",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "main": "worker.js",
+  "name": "fastlink-offline-template",
+  "no_bundle": true,
+  "preview_urls": false,
+  "routes": [],
+  "rules": [
+    {
+      "globs": [
+        "**/*.js",
+        "**/*.mjs"
+      ],
+      "type": "ESModule"
+    }
+  ],
+  "vars": {
+    "FASTLINK_BACKEND_ORIGIN": "",
+    "FASTLINK_BUILD_SHA": "fe212beef9844528c8eab201c69ed40f1464befb",
+    "FASTLINK_CANDIDATE_ID": "FL-LAUNCH-B13-20261017",
+    "FASTLINK_PREVIEW_ACCESS_AUDIENCE": "",
+    "FASTLINK_PREVIEW_ACCESS_ISSUER": "",
+    "FASTLINK_PREVIEW_ACCESS_JWKS_JSON": "[]",
+    "FASTLINK_PREVIEW_ALLOWED_EMAILS_JSON": "[]",
+    "FASTLINK_PREVIEW_EXPIRES_AT": "NOT_BOUND",
+    "FASTLINK_PREVIEW_ORIGIN": "",
+    "FASTLINK_PREVIEW_STATUS": "NOT_BOUND",
+    "FASTLINK_SOURCE_SNAPSHOT": "cb45b45e21cb02b124b86dc37754becb915be4f7213ccdbaf4a53f15a6a47dc6"
+  },
+  "workers_dev": false
+}
