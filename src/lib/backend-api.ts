@@ -41,6 +41,8 @@ export class BackendApiError extends Error {
   }
 }
 
+import { parseAccountProfile, profileIfMatch } from "./account-security-contract";
+
 export type BackendSession = {
   actorId: string;
   tenantId: string;
@@ -820,8 +822,9 @@ async function boundedResponseText(response: Response, maximumBytes: number): Pr
 async function request<T>(
   path: string,
   init: RequestInit = {},
-  responseMode: "json" | "text" = "json",
+  responseMode: "json" | "text" | "no-content" = "json",
   maximumResponseBytes?: number,
+  expectedStatus?: number,
 ): Promise<T> {
   if (!clientRequestAllowed(path, (init.method ?? "GET").toUpperCase())) {
     const providerAction = /^\/v1\/cards\/(?:virtual|[^/]+\/activate)$/.test(path);
@@ -864,6 +867,16 @@ async function request<T>(
       signal: controller.signal,
     });
     const returnedTraceId = response.headers.get("x-trace-id") || requestTraceId;
+    if (response.ok && expectedStatus !== undefined && response.status !== expectedStatus) {
+      await response.body?.cancel();
+      throw new BackendApiError(
+        502,
+        returnedTraceId,
+        "账户服务响应状态与合同不匹配，操作未确认",
+        "AUTH_RESPONSE_CONTRACT_INVALID",
+      );
+    }
+    if (response.ok && responseMode === "no-content") return undefined as T;
     const payload =
       responseMode === "text"
         ? maximumResponseBytes === undefined
@@ -3812,6 +3825,102 @@ export function normalizeWalletTransferAccountHistoryResponse(
   }
   return Object.freeze({ ...match, operationId: match.operationId });
 }
+
+export const backendAccountSecurityApi = {
+  async requestReset(input: { tenantId: string; email: string }, signal?: AbortSignal) {
+    if (requireRuntime().environment !== "TEST")
+      throw new BackendApiError(
+        403,
+        "account-security",
+        "本批账户服务仅TEST开放",
+        "AUTH_ENVIRONMENT_MISMATCH",
+      );
+    const value = await request<unknown>(
+      "/v1/auth/password-reset/request",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+        signal,
+      },
+      "json",
+      undefined,
+      202,
+    );
+    if (
+      !value ||
+      typeof value !== "object" ||
+      Array.isArray(value) ||
+      Object.keys(value).sort().join(",") !== "message,status" ||
+      (value as { status?: unknown }).status !== "ACCEPTED" ||
+      typeof (value as { message?: unknown }).message !== "string"
+    )
+      throw Error("恢复请求响应不匹配");
+  },
+  async confirmReset(input: { token: string; newPassword: string }, signal?: AbortSignal) {
+    if (requireRuntime().environment !== "TEST")
+      throw new BackendApiError(
+        403,
+        "account-security",
+        "本批账户服务仅TEST开放",
+        "AUTH_ENVIRONMENT_MISMATCH",
+      );
+    await request<void>(
+      "/v1/auth/password-reset/confirm",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+        signal,
+      },
+      "no-content",
+      undefined,
+      204,
+    );
+  },
+  async profile(scope: BackendSession, signal?: AbortSignal) {
+    if (requireRuntime().environment !== "TEST")
+      throw new BackendApiError(
+        403,
+        "account-security",
+        "本批账户服务仅TEST开放",
+        "AUTH_ENVIRONMENT_MISMATCH",
+      );
+    requireSandboxTestWalletAccountReadRuntime(scope);
+    return parseAccountProfile(
+      await request<unknown>("/v1/profile", { signal }, "json", undefined, 200),
+      scope,
+    );
+  },
+  async updateProfile(
+    scope: BackendSession,
+    input: { displayName: string },
+    version: number,
+    signal?: AbortSignal,
+  ) {
+    if (requireRuntime().environment !== "TEST")
+      throw new BackendApiError(
+        403,
+        "account-security",
+        "本批账户服务仅TEST开放",
+        "AUTH_ENVIRONMENT_MISMATCH",
+      );
+    requireSandboxTestWalletAccountReadRuntime(scope);
+    return parseAccountProfile(
+      await request<unknown>(
+        "/v1/profile",
+        {
+          method: "PATCH",
+          headers: { "If-Match": profileIfMatch(version) },
+          body: JSON.stringify(input),
+          signal,
+        },
+        "json",
+        undefined,
+        200,
+      ),
+      scope,
+    );
+  },
+};
 
 export const backendApi = {
   register(input: BackendCredentials) {

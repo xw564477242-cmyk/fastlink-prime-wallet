@@ -39,6 +39,9 @@ export function resolveClientMode(input: ClientModeInput): ClientMode {
 // Complete existing SDK request families, not the first-release product allowlist.
 const sdkId = "[A-Za-z0-9._:-]{1,128}";
 const sdkRoutes: ReadonlyArray<{ method: string; path: RegExp; query?: readonly string[] }> = [
+  { method: "POST", path: /^\/v1\/auth\/password-reset\/(request|confirm)$/ },
+  { method: "GET", path: /^\/v1\/profile$/ },
+  { method: "PATCH", path: /^\/v1\/profile$/ },
   { method: "POST", path: /^\/v1\/auth\/(register|login|refresh|logout)$/ },
   { method: "GET", path: /^\/v1\/session$/ },
   { method: "GET", path: /^\/v1\/cards$/, query: ["limit", "cursor"] },
@@ -73,7 +76,8 @@ const sdkRoutes: ReadonlyArray<{ method: string; path: RegExp; query?: readonly 
 ];
 
 function sdkTargetAllowed(target: string, method: string): boolean {
-  if (method !== "GET" && method !== "POST") return false;
+  if (method !== "GET" && method !== "POST" && !(method === "PATCH" && target === "/v1/profile"))
+    return false;
   const hasControl = (value: string) =>
     [...value].some(
       (character) => character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127,
@@ -91,7 +95,7 @@ function sdkTargetAllowed(target: string, method: string): boolean {
     )
       return false;
     const route = sdkRoutes.find((entry) => entry.method === method && entry.path.test(decoded));
-    if (!route || (method === "POST" && query !== undefined)) return false;
+    if (!route || (method !== "GET" && query !== undefined)) return false;
     const seen = new Set<string>();
     for (const [key, value] of new URLSearchParams(query ?? "")) {
       if (!route.query?.includes(key) || seen.has(key) || !value) return false;

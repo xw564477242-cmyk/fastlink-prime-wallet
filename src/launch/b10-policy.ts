@@ -7,6 +7,8 @@ type Route = {
   required?: readonly string[];
 };
 const wallet: Route[] = [
+  { methods: ["POST"], path: /^\/v1\/auth\/password-reset\/(request|confirm)$/ },
+  { methods: ["GET", "PATCH"], path: /^\/v1\/profile$/ },
   { methods: ["POST"], path: /^\/v1\/auth\/(register|login|refresh|logout)$/ },
   { methods: ["GET"], path: /^\/v1\/session$/ },
   { methods: ["GET"], path: /^\/v1\/kyc\/status$/ },
@@ -101,6 +103,7 @@ export const walletRouteAllowed = (path: string) =>
   [
     "/",
     "/auth",
+    "/profile",
     "/assets/digital",
     "/assets/fiat",
     "/assets/cards",

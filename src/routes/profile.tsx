@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useLang, LANG_OPTIONS, type Lang } from "@/lib/i18n";
 import { useBackendSession } from "@/lib/backend-session";
 import { WalletSessionActions } from "@/components/WalletSessionActions";
+import { AccountProfileEditor } from "@/components/AccountProfileEditor";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -31,9 +32,10 @@ export const Route = createFileRoute("/profile")({
 export function ProfilePage() {
   const { lang, setLang, t } = useLang();
   const navigate = useNavigate();
-  const { session, disconnect, refresh } = useBackendSession();
+  const { session, disconnect, refresh, invalidate } = useBackendSession();
   const [langOpen, setLangOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const current = LANG_OPTIONS.find((o) => o.code === lang) ?? LANG_OPTIONS[0];
 
   const actor = session?.actorId ?? "Unavailable";
@@ -151,9 +153,27 @@ export function ProfilePage() {
                   <p className="text-xs">请先登录后查看账户资料。</p>
                 )}
                 <p className="mt-3 text-xs text-muted-foreground">
-                  仅展示当前会话已验证信息；姓名、邮箱及个人资料编辑尚未接通。
+                  此区域仅展示会话信息；更多资料请使用独立资料服务。
                 </p>
               </div>
+            )}
+            {session && (
+              <>
+                <button
+                  type="button"
+                  className="px-5 py-3 text-primary"
+                  aria-expanded={editOpen}
+                  onClick={() => setEditOpen((value) => !value)}
+                >
+                  查看与编辑资料
+                </button>
+                {editOpen && (
+                  <AccountProfileEditor
+                    session={session}
+                    onUnauthorized={(captured) => invalidate(captured, "REVOKED")}
+                  />
+                )}
+              </>
             )}
             <RowLink
               to="/kyc"
