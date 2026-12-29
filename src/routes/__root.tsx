@@ -1,4 +1,3 @@
-import { walletPreviewPages } from "@/lib/wallet-preview-pages";
 import {
   Outlet,
   Link,
@@ -11,13 +10,15 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Loader2, ShieldAlert } from "lucide-react";
 
+import { MobileShell } from "../components/MobileShell";
+
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n";
 import { BackendSessionProvider, useBackendSession } from "../lib/backend-session";
 import { backendRuntime } from "../lib/backend-api";
 import { FrontendScope } from "../components/FrontendScope";
-import { launchRouteAllowed, isWalletOnlyPreview } from "../lib/launch-readonly-policy";
+import { launchRouteAllowed } from "../lib/launch-readonly-policy";
 
 function NotFoundComponent() {
   return (
@@ -85,14 +86,23 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "FastLink — Home" },
-      { name: "description", content: "Global USDT wallet and premium U Card dashboard." },
+      {
+        name: "description",
+        content: "Global USDT wallet and premium U Card dashboard.",
+      },
       { name: "theme-color", content: "#0e1420" },
       { property: "og:title", content: "FastLink — Home" },
-      { property: "og:description", content: "Global USDT wallet and premium U Card dashboard." },
+      {
+        property: "og:description",
+        content: "Global USDT wallet and premium U Card dashboard.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "FastLink — Home" },
-      { name: "twitter:description", content: "Global USDT wallet and premium U Card dashboard." },
+      {
+        name: "twitter:description",
+        content: "Global USDT wallet and premium U Card dashboard.",
+      },
       {
         property: "og:image",
         content:
@@ -110,7 +120,11 @@ export const Route = createRootRoute({
         href: appCss,
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "preconnect",
+        href: "https://fonts.gstatic.com",
+        crossOrigin: "anonymous",
+      },
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
@@ -126,7 +140,7 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN" className="dark">
+    <html lang="en" className="dark">
       <head>
         <HeadContent />
       </head>
@@ -150,8 +164,10 @@ function RootComponent() {
   );
 }
 
-function SessionBoundary() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+export function SessionBoundary() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
   const { checking, session, error } = useBackendSession();
 
   if (backendRuntime.error) {
@@ -182,9 +198,10 @@ function SessionBoundary() {
       <div className="mx-auto grid min-h-screen w-full max-w-md place-items-center bg-background px-6 text-foreground">
         <div className="w-full rounded-3xl border border-border/60 bg-surface p-6">
           <ShieldAlert className="h-8 w-8 text-accent" />
-          <h1 className="mt-4 font-display text-xl font-bold">请先登录</h1>
+          <h1 className="mt-4 font-display text-xl font-bold">Backend session required</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            登录后查看钱包与卡片。当前预览不会显示未经接通的数据或样例余额。
+            This wallet only displays data returned by the Railway Backend. Static balances,
+            Supabase client sessions, and production fallback data are disabled.
           </p>
           {error && (
             <p className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
@@ -200,20 +217,22 @@ function SessionBoundary() {
             to="/auth"
             className="mt-5 flex w-full items-center justify-center rounded-2xl bg-gradient-primary py-3 font-display text-sm font-semibold text-primary-foreground shadow-glow"
           >
-            前往登录
+            Connect Backend session
           </Link>
         </div>
       </div>
     );
   }
 
-  if (!launchRouteAllowed(pathname) && !(isWalletOnlyPreview() && walletPreviewPages.has(pathname)))
+  if (!launchRouteAllowed(pathname))
     return (
-      <main className="mx-auto max-w-md p-6">
-        <h1>当前业务未开放</h1>
-        <p>本批开放钱包只读页面；资金操作及真实 Provider 调用仍受限。</p>
-        <Link to="/">返回钱包首页</Link>
-      </main>
+      <MobileShell>
+        <main className="mx-auto max-w-md p-6" role="status">
+          <h1>当前业务未开放</h1>
+          <p>本批开放钱包只读页面；资金操作及真实 Provider 调用仍受限。</p>
+          <Link to="/">返回钱包首页</Link>
+        </main>
+      </MobileShell>
     );
   return <Outlet />;
 }
