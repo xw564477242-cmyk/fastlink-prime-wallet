@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/routes/index.tsx",
+    "src/components/MobileShell.tsx",
+    "src/routeTree.gen.ts"
+  ],
+  "exclude": [
+    "**/*.test.*",
+    "**/*.integration.*"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/routes/*.tsx",
+    "src/components/WalletPreviewViews.tsx",
+    "src/components/MobileShell.tsx",
+    "src/lib/wallet-preview-pages.ts",
+    "src/routeTree.gen.ts"
+  ],
+  "exclude": [
+    "**/*.test.*",
+    "**/*.integration.*"
+  ]
+}
