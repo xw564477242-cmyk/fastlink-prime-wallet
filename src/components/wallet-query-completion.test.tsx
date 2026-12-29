@@ -3,6 +3,14 @@ import type { ReactNode } from "react";
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import type { BackendSession } from "../lib/backend-api";
 
+// This isolated page fixture deliberately uses the deployed WALLET_ONLY policy.
+process.env.VITE_FASTLINK_API_URL = "/api";
+process.env.VITE_FASTLINK_ENVIRONMENT = "TEST";
+process.env.VITE_FASTLINK_PRODUCT_MODE = "READ_ONLY_PREVIEW";
+process.env.VITE_FASTLINK_PREVIEW_MODE = "READ_ONLY";
+process.env.VITE_FASTLINK_PREVIEW_SCOPE = "WALLET_ONLY";
+process.env.VITE_FASTLINK_CANDIDATE_ID = "FL-LAUNCH-B13-20261017";
+
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
 let current: BackendSession | null = session();
@@ -386,4 +394,29 @@ it("invalidates a current asset catalog 401 without showing balances under an un
   expect(invalidations).toBe(1);
   expect(output()).not.toContain("777");
   expect(output()).toContain("不表示余额为零");
+});
+
+it("closes transaction details and returns to the same list without another business request", async () => {
+  respond = (url) =>
+    url.pathname.endsWith("/balances")
+      ? json({ items: [account("USD", "10")] })
+      : url.pathname.endsWith("/tx-1")
+        ? json(row("tx-1"))
+        : json({ items: [row("tx-1")], nextCursor: null });
+  await mount(<PreviewHistoryPage />);
+  const entry = tree!.root
+    .findAllByType("button")
+    .find((node) => node.props.className?.includes("border-b"))!;
+  await act(async () => {
+    entry.props.onClick();
+    await tick();
+  });
+  expect(output()).toContain("钱包交易详情");
+  const before = calls.length;
+  await click("关闭详情");
+  expect(output()).not.toContain("钱包交易详情");
+  expect(calls).toHaveLength(before);
+  expect(
+    tree!.root.findAllByType("button").filter((node) => node.props.className?.includes("border-b")),
+  ).toHaveLength(1);
 });

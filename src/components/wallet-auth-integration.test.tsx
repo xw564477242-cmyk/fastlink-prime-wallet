@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "bun:test";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { backendRuntime } from "../lib/backend-api";
 import { WalletAuthForm } from "./WalletAuthForm";
 import { BackendSessionProvider, useBackendSession } from "../lib/backend-session";
 import { clientRequestAllowed } from "../lib/launch-readonly-policy";
@@ -42,7 +43,7 @@ it("registers through existing provider and SDK, establishes verified session, a
         actorId: "actor-A",
         customerId: "customer-A",
         tenantId: "tenant-A",
-        environment: "TEST",
+        environment: backendRuntime.environment,
         expiresAt: "2099-01-01T00:00:00Z",
       });
     throw Error("Unexpected request");
@@ -78,6 +79,6 @@ it("registers through existing provider and SDK, establishes verified session, a
   expect(verified).toMatchObject({
     tenantId: "tenant-A",
     customerId: "customer-A",
-    environment: "TEST",
+    environment: backendRuntime.environment,
   });
 });
