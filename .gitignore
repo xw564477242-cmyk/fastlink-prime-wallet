@@ -31,3 +31,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# worktree 治本：嵌套候选交付树，不复制到新 worktree
+outputs/
