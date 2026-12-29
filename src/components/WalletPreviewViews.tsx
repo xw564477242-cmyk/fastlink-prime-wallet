@@ -7,7 +7,12 @@ import { usePreviewWalletBalances } from "@/hooks/use-preview-wallet-balances";
 import { useWalletAccountHistory } from "@/hooks/use-wallet-account-history";
 import { useWalletTransactionDetail } from "@/hooks/use-wallet-transaction-detail";
 import { clientRequestAllowed } from "@/lib/launch-readonly-policy";
-import type { WalletAccountTransaction, WalletTransactionTypeFilter } from "@/lib/backend-api";
+import {
+  WALLET_TRANSACTION_STATUSES,
+  type WalletAccountTransaction,
+  type WalletTransactionTypeFilter,
+  type WalletTransactionStatusFilter,
+} from "@/lib/backend-api";
 
 // Recovered balance/history functionality only; no B17 funds, KYC or other UI shells.
 function Page({
@@ -89,8 +94,8 @@ function AssetTabs({ kind }: { kind: "digital" | "fiat" }) {
 }
 
 export function PreviewAssetsPage({ kind }: { kind: "digital" | "fiat" }) {
-  const { session } = useBackendSession();
-  const balances = usePreviewWalletBalances(session);
+  const { session, invalidate } = useBackendSession();
+  const balances = usePreviewWalletBalances(session, invalidate);
   const assetClass = kind === "digital" ? "DIGITAL" : "FIAT";
   const accounts = balances.catalog
     ? balances.accounts.filter((account) =>
@@ -140,6 +145,21 @@ export function PreviewAssetsPage({ kind }: { kind: "digital" | "fiat" }) {
       <PreviewNotice>
         余额来自当前会话的钱包账户；资产类别来自后端资产目录。充值、提现等资金操作保持关闭。
       </PreviewNotice>
+      <div className="mt-4 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={balances.refresh}
+          disabled={!balances.canRefresh}
+          className="rounded-xl bg-primary/10 px-4 py-2 text-xs text-primary disabled:opacity-40"
+        >
+          {balances.refreshing || balances.catalogLoading ? "正在读取…" : "刷新资产"}
+        </button>
+        {balances.refreshError && (
+          <p role="status" className="text-xs text-destructive">
+            余额刷新失败，仍显示上次成功读取的金额和时间。
+          </p>
+        )}
+      </div>
       <Panel title="资产列表">
         {!session && <EmptyRows>请先登录后查看钱包余额。</EmptyRows>}
         {session && !balances.supported && <EmptyRows>当前预览未开放余额读取。</EmptyRows>}
@@ -192,7 +212,8 @@ export function PreviewAssetsPage({ kind }: { kind: "digital" | "fiat" }) {
 
 export function PreviewHistoryPage() {
   const [filter, setFilter] = useState("全部");
-  const { session } = useBackendSession();
+  const [status, setStatus] = useState<WalletTransactionStatusFilter | undefined>();
+  const { session, invalidate } = useBackendSession();
   const supported =
     clientRequestAllowed("/v1/wallet/balances") &&
     clientRequestAllowed("/v1/wallet/transactions?assetCode=USD");
@@ -201,9 +222,15 @@ export function PreviewHistoryPage() {
     充值: "DEPOSIT",
     提现: "WITHDRAWAL",
     转账: "TRANSFER",
-    卡消费: "MERCHANT_PAYMENT",
+    消费: "MERCHANT_PAYMENT",
+    退款: "REFUND",
+    兑换: "FX",
   };
-  const history = useWalletAccountHistory(supported ? session : null, { type: types[filter] });
+  const history = useWalletAccountHistory(
+    supported ? session : null,
+    { type: types[filter], status },
+    invalidate,
+  );
   const [selection, setSelection] = useState<{ scopeKey: string | null; id: string } | null>(null);
   const selected =
     selection?.scopeKey === history.transactions.scopeKey
@@ -251,10 +278,11 @@ export function PreviewHistoryPage() {
         </div>
       )}
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-        {["全部", "充值", "提现", "转账", "卡消费"].map((x) => (
+        {["全部", "充值", "提现", "转账", "消费", "退款", "兑换"].map((x) => (
           <button
             type="button"
             key={x}
+            aria-pressed={filter === x}
             onClick={() => setFilter(x)}
             className={`shrink-0 rounded-full px-4 py-2 text-xs ${filter === x ? "bg-primary/15 text-primary" : "bg-surface text-muted-foreground"}`}
           >
@@ -262,6 +290,23 @@ export function PreviewHistoryPage() {
           </button>
         ))}
       </div>
+      <label className="mt-4 block text-xs text-muted-foreground" htmlFor="wallet-history-status">
+        交易状态
+        <select
+          id="wallet-history-status"
+          value={status ?? ""}
+          onChange={(event) =>
+            setStatus(WALLET_TRANSACTION_STATUSES.find((value) => value === event.target.value))
+          }
+          className="mt-2 w-full rounded-2xl border border-border/50 bg-surface p-3 text-sm"
+        >
+          <option value="">全部状态</option>
+          <option value="PENDING">处理中</option>
+          <option value="COMPLETED">已完成</option>
+          <option value="FAILED">失败</option>
+          <option value="REVERSED">已撤回</option>
+        </select>
+      </label>
       <PreviewNotice>
         只读查看钱包持久化记录。筛选不会发起充值、提现、转账或卡消费；金额保留后端原始十进制字符串。
       </PreviewNotice>
@@ -272,7 +317,20 @@ export function PreviewHistoryPage() {
           <EmptyRows>正在读取钱包交易…</EmptyRows>
         )}
         {(history.accounts.error || history.transactions.error) && (
-          <EmptyRows>交易读取失败或访问被拒绝，暂不显示记录；这不表示没有交易。</EmptyRows>
+          <EmptyRows>
+            {history.transactions.items.length > 0
+              ? "下一页读取失败，保留已读取记录。可重试加载更多或刷新记录。"
+              : "交易读取失败或访问被拒绝，暂不显示记录；这不表示没有交易。"}
+          </EmptyRows>
+        )}
+        {history.canRetryAccounts && (
+          <button
+            type="button"
+            onClick={history.retryAccounts}
+            className="mt-3 text-xs text-primary"
+          >
+            重新读取账户
+          </button>
         )}
         {session &&
           supported &&
@@ -370,6 +428,14 @@ export function PreviewHistoryPage() {
               ))}
             </dl>
           )}
+          <button
+            type="button"
+            onClick={detail.refresh}
+            disabled={!detail.canRefresh || detail.loading}
+            className="mt-4 mr-4 text-xs text-primary disabled:opacity-40"
+          >
+            重读详情
+          </button>
           <button
             type="button"
             onClick={() => setSelection(null)}

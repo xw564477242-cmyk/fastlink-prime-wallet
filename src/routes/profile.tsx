@@ -33,6 +33,7 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const { session, disconnect, refresh } = useBackendSession();
   const [langOpen, setLangOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const current = LANG_OPTIONS.find((o) => o.code === lang) ?? LANG_OPTIONS[0];
 
   const actor = session?.actorId ?? "Unavailable";
@@ -81,7 +82,7 @@ export function ProfilePage() {
               <BadgeCheck className="h-4 w-4 text-primary" />
             </div>
             <p className="mt-2 font-display text-lg font-semibold">Unavailable</p>
-            <p className="text-[10px] text-muted-foreground">No end-user KYC API</p>
+            <p className="text-[10px] text-muted-foreground">认证状态尚未接通</p>
             <div className="mt-3 flex gap-1">
               <span className="h-1 flex-1 rounded-full bg-muted" />
               <span className="h-1 flex-1 rounded-full bg-muted" />
@@ -111,16 +112,49 @@ export function ProfilePage() {
         </div>
 
         <div className="mt-3 rounded-2xl bg-surface p-4">
-          <p className="text-xs text-muted-foreground">{t("profile.biometricTip")}</p>
+          <p className="text-xs text-muted-foreground">安全设置尚未开放。</p>
         </div>
 
         <div className="mt-5 space-y-3">
           <Section title={t("profile.account")}>
-            <Row
-              icon={UserRound}
-              label={t("profile.personalInfo")}
-              hint={t("profile.personalHint")}
-            />
+            <button
+              type="button"
+              onClick={() => setAccountOpen((value) => !value)}
+              aria-expanded={accountOpen}
+              aria-controls="wallet-account-info"
+              className="flex w-full items-center gap-3 px-5 py-4 text-left"
+            >
+              <UserRound className="h-4 w-4 text-primary" />
+              <span>当前账户资料（只读）</span>
+            </button>
+            {accountOpen && (
+              <div id="wallet-account-info" className="px-5 pb-4">
+                {session ? (
+                  <dl className="space-y-3 text-xs">
+                    {[
+                      ["工作区", session.tenantId],
+                      ["账户编号", session.customerId],
+                      ["用户编号", session.actorId],
+                      ["环境", session.environment],
+                      [
+                        "会话到期",
+                        session.expiresAt ? new Date(session.expiresAt).toLocaleString() : "未提供",
+                      ],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="mt-1 break-all">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="text-xs">请先登录后查看账户资料。</p>
+                )}
+                <p className="mt-3 text-xs text-muted-foreground">
+                  仅展示当前会话已验证信息；姓名、邮箱及个人资料编辑尚未接通。
+                </p>
+              </div>
+            )}
             <RowLink
               to="/kyc"
               icon={BadgeCheck}

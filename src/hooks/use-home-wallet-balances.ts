@@ -129,20 +129,18 @@ export function useHomeWalletBalances(
     };
   }, [scopeKey, session, startRead]);
 
+  const retryModeRef = useRef<"initial" | "refresh">("refresh");
+  retryModeRef.current = view.error ? "initial" : "refresh";
+
   const refresh = useCallback(() => {
     const input = currentInputRef.current;
     if (!input || activeRequestRef.current) return;
-    startRead(input, "refresh");
+    startRead(input, retryModeRef.current);
   }, [startRead]);
 
   return {
     ...view,
     refresh,
-    canRefresh:
-      scopeKey !== null &&
-      view.scopeReady &&
-      !view.loading &&
-      !view.refreshing &&
-      view.error === null,
+    canRefresh: scopeKey !== null && view.scopeReady && !view.loading && !view.refreshing,
   };
 }
