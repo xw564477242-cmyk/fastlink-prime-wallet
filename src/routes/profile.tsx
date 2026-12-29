@@ -7,7 +7,6 @@ import {
   BadgeCheck,
   Lock,
   LifeBuoy,
-  LogOut,
   Globe,
   Bell,
   Sparkles,
@@ -17,7 +16,7 @@ import {
 import { useState } from "react";
 import { useLang, LANG_OPTIONS, type Lang } from "@/lib/i18n";
 import { useBackendSession } from "@/lib/backend-session";
-import { backendRuntime } from "@/lib/backend-api";
+import { WalletSessionActions } from "@/components/WalletSessionActions";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -29,17 +28,12 @@ export const Route = createFileRoute("/profile")({
   component: ProfilePage,
 });
 
-function ProfilePage() {
+export function ProfilePage() {
   const { lang, setLang, t } = useLang();
   const navigate = useNavigate();
-  const { session, disconnect } = useBackendSession();
+  const { session, disconnect, refresh } = useBackendSession();
   const [langOpen, setLangOpen] = useState(false);
   const current = LANG_OPTIONS.find((o) => o.code === lang) ?? LANG_OPTIONS[0];
-
-  const logout = async () => {
-    await disconnect();
-    await navigate({ to: "/auth", replace: true });
-  };
 
   const actor = session?.actorId ?? "Unavailable";
   const initials = actor === "Unavailable" ? "FL" : actor.slice(0, 2).toUpperCase();
@@ -67,14 +61,14 @@ function ProfilePage() {
                 {actor}
               </p>
               <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                <BadgeCheck className="h-3 w-3" /> Backend verified
+                <BadgeCheck className="h-3 w-3" /> {session ? "已登录" : "未登录"}
               </div>
             </div>
           </div>
           <div className="mt-5 grid grid-cols-3 divide-x divide-border/60 text-center">
             <Stat label={t("profile.accountId")} value={session?.customerId ?? "Unavailable"} />
             <Stat label="Environment" value={session?.environment ?? "Unavailable"} />
-            <Stat label="Build" value={backendRuntime.buildSha} />
+            <Stat label="登录状态" value={session ? "已登录" : "未登录"} />
           </div>
         </div>
 
@@ -210,20 +204,14 @@ function ProfilePage() {
 
           <Section title={t("profile.help")}>
             <Row icon={LifeBuoy} label={t("profile.support")} hint={t("profile.supportHint")} />
-            <button
-              onClick={() => void logout()}
-              className="flex w-full items-center gap-3 px-5 py-4 text-left active:bg-muted/40"
-            >
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-destructive/15 text-destructive">
-                <LogOut className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-destructive">
-                  {t("profile.logout")}
-                </p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </button>
+            <WalletSessionActions
+              signedIn={session !== null}
+              refresh={refresh}
+              disconnect={disconnect}
+              onSignedOut={() => {
+                void navigate({ to: "/auth", replace: true });
+              }}
+            />
           </Section>
         </div>
 
@@ -271,7 +259,11 @@ function Row({
   danger?: boolean;
 }) {
   return (
-    <button className="flex w-full items-center gap-3 px-5 py-4 text-left active:bg-muted/40">
+    <button
+      type="button"
+      disabled
+      className="flex w-full items-center gap-3 px-5 py-4 text-left opacity-60"
+    >
       <div
         className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${danger ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}
       >
@@ -281,7 +273,7 @@ function Row({
         <p className={`truncate text-sm font-medium ${danger ? "text-destructive" : ""}`}>
           {label}
         </p>
-        {hint && <p className="truncate text-xs text-muted-foreground">{hint}</p>}
+        <p className="truncate text-xs text-muted-foreground">暂未开放</p>
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
     </button>
