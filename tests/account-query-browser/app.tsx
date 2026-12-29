@@ -38,8 +38,7 @@ export function start(mock: MockTransport) {
       <>
         <header
           style={{
-            position: "sticky",
-            top: 0,
+            position: "relative",
             zIndex: 100,
             background: "#172334",
             color: "#fff",

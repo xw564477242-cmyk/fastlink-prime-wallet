@@ -159,13 +159,13 @@ export function ProfilePage() {
               to="/kyc"
               icon={BadgeCheck}
               label={t("profile.kycVerification")}
-              hint={t("profile.kycHint")}
+              hint="认证状态尚未接通"
             />
             <RowLink
               to="/history"
               icon={Receipt}
               label={t("profile.txHistory")}
-              hint={t("profile.txHint")}
+              hint="查看当前账户的钱包交易"
             />
           </Section>
 

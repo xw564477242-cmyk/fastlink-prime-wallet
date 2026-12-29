@@ -44,7 +44,11 @@ mock.module("../lib/backend-session", () => ({
   }),
 }));
 mock.module("../lib/i18n", () => ({
-  useLang: () => ({ lang: "zh", setLang: () => {}, t: (key: string) => key }),
+  useLang: () => ({
+    lang: "zh",
+    setLang: () => {},
+    t: (key: string) => (key === "profile.kycHint" ? "Tier 2 · 已认证" : key),
+  }),
   LANG_OPTIONS: [{ code: "zh", native: "中文" }],
 }));
 const { PreviewAssetsPage, PreviewHistoryPage } = await import("./WalletPreviewViews");
@@ -276,6 +280,7 @@ it("shows only session-backed profile data without issuing a fabricated profile 
   expect(output()).not.toContain("tenant-A");
   expect(output()).toContain("请先登录");
   expect(output()).not.toContain("Backend verified");
+  expect(output()).not.toContain("Tier 2 · 已认证");
 });
 
 it("does not restore transaction rows from a previous equal-valued session", async () => {
