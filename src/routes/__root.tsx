@@ -1,3 +1,4 @@
+import { walletPreviewPages } from "@/lib/wallet-preview-pages";
 import {
   Outlet,
   Link,
@@ -16,7 +17,7 @@ import { LanguageProvider } from "../lib/i18n";
 import { BackendSessionProvider, useBackendSession } from "../lib/backend-session";
 import { backendRuntime } from "../lib/backend-api";
 import { FrontendScope } from "../components/FrontendScope";
-import { launchRouteAllowed } from "../lib/launch-readonly-policy";
+import { launchRouteAllowed, isWalletOnlyPreview } from "../lib/launch-readonly-policy";
 
 function NotFoundComponent() {
   return (
@@ -125,7 +126,7 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="zh-CN" className="dark">
       <head>
         <HeadContent />
       </head>
@@ -181,10 +182,9 @@ function SessionBoundary() {
       <div className="mx-auto grid min-h-screen w-full max-w-md place-items-center bg-background px-6 text-foreground">
         <div className="w-full rounded-3xl border border-border/60 bg-surface p-6">
           <ShieldAlert className="h-8 w-8 text-accent" />
-          <h1 className="mt-4 font-display text-xl font-bold">Backend session required</h1>
+          <h1 className="mt-4 font-display text-xl font-bold">请先登录</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            This wallet only displays data returned by the Railway Backend. Static balances,
-            Supabase client sessions, and production fallback data are disabled.
+            登录后查看钱包与卡片。当前预览不会显示未经接通的数据或样例余额。
           </p>
           {error && (
             <p className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
@@ -200,14 +200,14 @@ function SessionBoundary() {
             to="/auth"
             className="mt-5 flex w-full items-center justify-center rounded-2xl bg-gradient-primary py-3 font-display text-sm font-semibold text-primary-foreground shadow-glow"
           >
-            Connect Backend session
+            前往登录
           </Link>
         </div>
       </div>
     );
   }
 
-  if (!launchRouteAllowed(pathname))
+  if (!launchRouteAllowed(pathname) && !(isWalletOnlyPreview() && walletPreviewPages.has(pathname)))
     return (
       <main className="mx-auto max-w-md p-6">
         <h1>当前业务未开放</h1>

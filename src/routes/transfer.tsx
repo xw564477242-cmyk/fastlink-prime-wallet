@@ -1,3 +1,5 @@
+import { isWalletOnlyPreview } from "@/lib/launch-readonly-policy";
+import { PreviewTransferPage } from "@/components/WalletPreviewViews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronLeft, Loader2, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -26,7 +28,8 @@ export const Route = createFileRoute("/transfer")({
       },
     ],
   }),
-  component: InternalWalletTransferPage,
+  component: () =>
+    isWalletOnlyPreview() ? <PreviewTransferPage /> : <InternalWalletTransferPage />,
 });
 
 export function InternalWalletTransferPage() {

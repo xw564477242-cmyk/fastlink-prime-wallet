@@ -1,3 +1,5 @@
+import { isWalletOnlyPreview } from "@/lib/launch-readonly-policy";
+import { PreviewAssetsPage } from "@/components/WalletPreviewViews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, Loader2, Plane, Plus, Sparkles, Wallet } from "lucide-react";
 import { useMemo } from "react";
@@ -14,7 +16,8 @@ export const Route = createFileRoute("/assets/cards")({
       { name: "description", content: "All FastLink card accounts and available balances." },
     ],
   }),
-  component: CardAccountsPage,
+  component: () =>
+    isWalletOnlyPreview() ? <PreviewAssetsPage kind="cards" /> : <CardAccountsPage />,
 });
 
 const META: Record<

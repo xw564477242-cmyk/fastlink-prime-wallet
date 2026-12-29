@@ -1,5 +1,5 @@
-import { PreviewAssetsPage } from "@/components/WalletPreviewViews";
 import { isWalletOnlyPreview } from "@/lib/launch-readonly-policy";
+import { PreviewAssetsPage } from "@/components/WalletPreviewViews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -35,14 +35,11 @@ export const Route = createFileRoute("/assets/fiat")({
       { name: "description", content: "Scoped Wallet balances and transaction history." },
     ],
   }),
-  component: WalletAccountsPage,
+  component: () =>
+    isWalletOnlyPreview() ? <PreviewAssetsPage kind="fiat" /> : <WalletAccountsPage />,
 });
 
 export function WalletAccountsPage() {
-  return isWalletOnlyPreview() ? <PreviewAssetsPage kind="fiat" /> : <ExistingWalletAccountsPage />;
-}
-
-function ExistingWalletAccountsPage() {
   const { session, invalidate: invalidateSession } = useBackendSession();
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
   const [selectedOperationId, setSelectedOperationId] = useState<string | null>(null);

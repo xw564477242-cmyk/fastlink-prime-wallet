@@ -9,8 +9,8 @@ import { backendRuntime } from "@/lib/backend-api";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "FastLink — Sign in" },
-      { name: "description", content: "Sign in or register for FastLink." },
+      { title: "FastLink — 登录" },
+      { name: "description", content: "登录 or register for FastLink." },
     ],
   }),
   component: AuthPage,
@@ -58,10 +58,10 @@ function AuthPage() {
           FL
         </div>
         <h1 className="mt-4 text-center font-display text-2xl font-bold">
-          {mode === "login" ? "Sign in to FastLink" : "Create your FastLink account"}
+          {mode === "login" ? "登录 FastLink" : "Create your FastLink account"}
         </h1>
         <p className="mt-1 text-center text-xs text-muted-foreground">
-          Your secure Backend session is stored in an HttpOnly cookie, never in browser storage.
+          安全登录后查看钱包与卡片，登录凭证不会保存在浏览器本地存储。
         </p>
 
         <div className="mt-6 rounded-2xl border border-border/60 bg-surface/60 p-4 text-xs text-muted-foreground">
@@ -84,7 +84,7 @@ function AuthPage() {
                 mode === value ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               }`}
             >
-              {value === "login" ? "Sign in" : "Register"}
+              {value === "login" ? "登录" : "Register"}
             </button>
           ))}
         </div>
@@ -94,14 +94,14 @@ function AuthPage() {
             icon={<Building2 className="h-4 w-4" />}
             value={tenantId}
             onChange={setTenantId}
-            placeholder="Workspace or tenant ID"
+            placeholder="工作区或租户 ID"
             autoComplete="organization"
           />
           <Field
             icon={<Mail className="h-4 w-4" />}
             value={email}
             onChange={setEmail}
-            placeholder="Email"
+            placeholder="邮箱"
             type="email"
             autoComplete="email"
           />
@@ -109,7 +109,7 @@ function AuthPage() {
             icon={<KeyRound className="h-4 w-4" />}
             value={password}
             onChange={setPassword}
-            placeholder="Password"
+            placeholder="密码"
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
           />
@@ -122,7 +122,7 @@ function AuthPage() {
         >
           {status === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
           {status === "success" && <CheckCircle2 className="h-4 w-4" />}
-          {status === "idle" && (mode === "login" ? "Sign in securely" : "Register securely")}
+          {status === "idle" && (mode === "login" ? "安全登录" : "Register securely")}
           {status === "pending" && t("common.processing")}
           {status === "success" && t("common.success")}
         </button>

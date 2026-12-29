@@ -40,44 +40,63 @@
 }
 
 :root {
+  /* 统一圆角体系：卡片 2xl / 控件 xl / 小件 lg */
   --radius: 1rem;
+  /* 统一间距体系 */
+  --space-page: 1.25rem; /* 页面左右内边距 */
+  --space-section: 1.5rem; /* 区块垂直间距 */
+  --space-card: 1.125rem; /* 卡片内边距 */
   /* Premium dark fintech palette */
-  --background: oklch(0.16 0.012 250);
-  --foreground: oklch(0.98 0.005 250);
-  --surface: oklch(0.21 0.014 250);
-  --surface-elevated: oklch(0.25 0.016 250);
-  --card: oklch(0.21 0.014 250);
-  --card-foreground: oklch(0.98 0.005 250);
-  --popover: oklch(0.21 0.014 250);
-  --popover-foreground: oklch(0.98 0.005 250);
-  --primary: oklch(0.78 0.16 145);
-  --primary-foreground: oklch(0.15 0.02 250);
-  --secondary: oklch(0.28 0.018 250);
-  --secondary-foreground: oklch(0.98 0.005 250);
-  --muted: oklch(0.24 0.014 250);
-  --muted-foreground: oklch(0.65 0.02 250);
-  --accent: oklch(0.72 0.15 60);
-  --accent-foreground: oklch(0.15 0.02 250);
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(0.98 0.005 250);
-  --success: oklch(0.78 0.16 145);
-  --success-foreground: oklch(0.15 0.02 250);
-  --warning: oklch(0.82 0.15 85);
-  --border: oklch(0.28 0.014 250);
-  --input: oklch(0.28 0.014 250);
-  --ring: oklch(0.78 0.16 145);
+  --background: rgb(9.3963 13.7159 18.2897);
+  --foreground: rgb(242.5889 245.3696 248.3754);
+  --surface: rgb(20.9704 25.9947 31.3294);
+  --surface-elevated: rgb(29.4447 35.4915 41.9154);
+  --card: rgb(20.9704 25.9947 31.3294);
+  --card-foreground: rgb(242.5889 245.3696 248.3754);
+  --popover: rgb(20.9704 25.9947 31.3294);
+  --popover-foreground: rgb(242.5889 245.3696 248.3754);
+  /* 主色柔和化：降低艳度，保留识别度 */
+  --primary: rgb(107.8188 199.2702 148.9751);
+  --primary-foreground: rgb(6.8696 13.9125 21.5605);
+  --secondary: rgb(33.8138 40.3853 47.3681);
+  --secondary-foreground: rgb(242.5889 245.3696 248.3754);
+  --muted: rgb(27.8377 33.0171 38.53);
+  /* 次要文字色：层级更清晰 */
+  --muted-foreground: rgb(146.6114 154.7951 163.5885);
+  --accent: rgb(214.6763 157.9853 94.7601);
+  --accent-foreground: rgb(6.8696 13.9125 21.5605);
+  --destructive: rgb(231.7051 95.8799 90.7871);
+  --destructive-foreground: rgb(242.5889 245.3696 248.3754);
+  --success: rgb(107.8188 199.2702 148.9751);
+  --success-foreground: rgb(6.8696 13.9125 21.5605);
+  --warning: rgb(219.2324 185.717 102.1202);
+  --border: rgb(38.9257 43.8969 49.2079);
+  --input: rgb(38.9257 43.8969 49.2079);
+  --ring: rgb(107.8188 199.2702 148.9751);
 
-  --gradient-primary: linear-gradient(135deg, oklch(0.78 0.16 145), oklch(0.72 0.15 175));
-  --gradient-card: linear-gradient(135deg, oklch(0.28 0.03 260), oklch(0.19 0.02 250));
+  --gradient-primary: linear-gradient(
+    135deg,
+    rgb(107.8188 199.2702 148.9751),
+    rgb(76.388 181.8821 166.1158)
+  );
+  --gradient-card: linear-gradient(
+    160deg,
+    rgb(30.6093 37.6492 48.039),
+    rgb(14.0018 19.2401 24.7735)
+  );
   --gradient-visa: linear-gradient(
     135deg,
-    oklch(0.35 0.06 260) 0%,
-    oklch(0.22 0.04 250) 50%,
-    oklch(0.28 0.08 200) 100%
+    rgb(43.0137 58.8098 84.6687) 0%,
+    rgb(15.522 27.6141 40.0534) 50%,
+    oklch(0.28 0.06 200) 100%
   );
-  --gradient-physical: linear-gradient(135deg, oklch(0.78 0.16 145) 0%, oklch(0.55 0.14 175) 100%);
-  --shadow-glow: 0 20px 60px -20px oklch(0.78 0.16 145 / 0.4);
-  --shadow-card: 0 10px 40px -10px oklch(0 0 0 / 0.5);
+  --gradient-physical: linear-gradient(
+    135deg,
+    rgb(107.8188 199.2702 148.9751) 0%,
+    rgb(6.2258 132.2139 113.5093) 100%
+  );
+  --shadow-glow: 0 16px 44px -22px rgb(107.8188 199.2702 148.9751 / 0.45);
+  --shadow-card: 0 12px 32px -16px rgb(0 0 0 / 0.55);
 }
 
 @layer base {
@@ -121,4 +140,96 @@
 }
 @utility shadow-card {
   box-shadow: var(--shadow-card);
+}
+
+/* ---------- 全站统一排版 / 间距 / 圆角规范（仅视觉，无业务） ---------- */
+
+/** 页面左右内边距：全站统一 */
+@utility fl-page {
+  padding-left: var(--space-page);
+  padding-right: var(--space-page);
+}
+
+/** 区块之间的标准垂直间距 */
+@utility fl-section {
+  margin-top: var(--space-section);
+}
+
+/** 标准卡片：统一圆角 / 内边距 / 边框 */
+@utility fl-card {
+  border-radius: calc(var(--radius) + 4px);
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
+  padding: var(--space-card);
+}
+
+/** 列表行：统一行高与内边距 */
+@utility fl-row {
+  border-radius: calc(var(--radius) + 2px);
+  padding: 0.875rem 1rem;
+  min-height: 4rem;
+}
+
+/** 字体层级 */
+@utility fl-title {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility fl-body {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@utility fl-caption {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--color-muted-foreground);
+}
+@utility fl-label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+/* Owner layout 2026-10-23: replace historical rows with three equal square tiles. */
+.asset-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.asset-tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--background);
+  text-align: center;
+}
+.asset-tile-label {
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.asset-tile-value {
+  white-space: nowrap;
+  font-size: 0.625rem;
+  line-height: 1rem;
+  color: var(--muted-foreground);
+}
+.asset-tile-link {
+  white-space: nowrap;
+  font-size: 0.625rem;
+  line-height: 1rem;
+  font-weight: 500;
 }

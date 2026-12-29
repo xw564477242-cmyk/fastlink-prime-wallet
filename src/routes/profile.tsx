@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useLang, LANG_OPTIONS, type Lang } from "@/lib/i18n";
 import { useBackendSession } from "@/lib/backend-session";
 import { backendRuntime } from "@/lib/backend-api";
+import { isWalletOnlyPreview } from "@/lib/launch-readonly-policy";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
+  const walletOnly = isWalletOnlyPreview();
   const { lang, setLang, t } = useLang();
   const navigate = useNavigate();
   const { session, disconnect } = useBackendSession();
@@ -41,8 +43,8 @@ function ProfilePage() {
     await navigate({ to: "/auth", replace: true });
   };
 
-  const actor = session?.actorId ?? "Unavailable";
-  const initials = actor === "Unavailable" ? "FL" : actor.slice(0, 2).toUpperCase();
+  const actor = session?.actorId ?? "暂未接通";
+  const initials = actor === "暂未接通" ? "FL" : actor.slice(0, 2).toUpperCase();
 
   return (
     <MobileShell>
@@ -61,19 +63,20 @@ function ProfilePage() {
             </div>
             <div className="min-w-0 flex-1">
               <p translate="no" className="truncate font-display text-lg font-semibold">
-                FastLink User
+                FastLink 用户
               </p>
               <p translate="no" className="truncate text-xs text-muted-foreground">
                 {actor}
               </p>
               <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                <BadgeCheck className="h-3 w-3" /> Backend verified
+                <BadgeCheck className="h-3 w-3" />{" "}
+                {walletOnly ? "已登录 · TEST" : "Backend verified"}
               </div>
             </div>
           </div>
           <div className="mt-5 grid grid-cols-3 divide-x divide-border/60 text-center">
-            <Stat label={t("profile.accountId")} value={session?.customerId ?? "Unavailable"} />
-            <Stat label="Environment" value={session?.environment ?? "Unavailable"} />
+            <Stat label={t("profile.accountId")} value={session?.customerId ?? "暂未接通"} />
+            <Stat label="Environment" value={session?.environment ?? "暂未接通"} />
             <Stat label="Build" value={backendRuntime.buildSha} />
           </div>
         </div>
@@ -86,7 +89,7 @@ function ProfilePage() {
               </p>
               <BadgeCheck className="h-4 w-4 text-primary" />
             </div>
-            <p className="mt-2 font-display text-lg font-semibold">Unavailable</p>
+            <p className="mt-2 font-display text-lg font-semibold">暂未接通</p>
             <p className="text-[10px] text-muted-foreground">No end-user KYC API</p>
             <div className="mt-3 flex gap-1">
               <span className="h-1 flex-1 rounded-full bg-muted" />
@@ -109,7 +112,7 @@ function ProfilePage() {
                 / —
               </span>
             </div>
-            <p className="text-[10px] text-muted-foreground">Unavailable</p>
+            <p className="text-[10px] text-muted-foreground">暂未接通</p>
             <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-muted">
               <div className="h-full w-0 rounded-full bg-gradient-to-r from-primary to-accent" />
             </div>
@@ -117,7 +120,11 @@ function ProfilePage() {
         </div>
 
         <div className="mt-3 rounded-2xl bg-surface p-4">
-          <p className="text-xs text-muted-foreground">{t("profile.biometricTip")}</p>
+          <p className="text-xs text-muted-foreground">
+            {walletOnly
+              ? "安全评分、生物识别与安全等级尚未接通，不以页面说明代替真实状态。"
+              : t("profile.biometricTip")}
+          </p>
         </div>
 
         <div className="mt-5 space-y-3">
@@ -131,7 +138,7 @@ function ProfilePage() {
               to="/kyc"
               icon={BadgeCheck}
               label={t("profile.kycVerification")}
-              hint={t("profile.kycHint")}
+              hint={walletOnly ? "认证状态暂未接通" : t("profile.kycHint")}
             />
             <RowLink
               to="/history"
@@ -143,8 +150,16 @@ function ProfilePage() {
 
           <Section title={t("profile.security")}>
             <Row icon={Lock} label={t("profile.changePassword")} />
-            <Row icon={ShieldCheck} label={t("profile.twoFa")} hint={t("profile.twoFaHint")} />
-            <Row icon={Bell} label={t("profile.loginAlerts")} hint={t("profile.loginAlertsHint")} />
+            <Row
+              icon={ShieldCheck}
+              label={t("profile.twoFa")}
+              hint={walletOnly ? "状态暂未接通" : t("profile.twoFaHint")}
+            />
+            <Row
+              icon={Bell}
+              label={t("profile.loginAlerts")}
+              hint={walletOnly ? "状态暂未接通" : t("profile.loginAlertsHint")}
+            />
           </Section>
 
           <Section title={t("profile.preferences")}>
@@ -209,7 +224,11 @@ function ProfilePage() {
           </Section>
 
           <Section title={t("profile.help")}>
-            <Row icon={LifeBuoy} label={t("profile.support")} hint={t("profile.supportHint")} />
+            <Row
+              icon={LifeBuoy}
+              label={t("profile.support")}
+              hint={walletOnly ? "当前预览未接通客服会话" : t("profile.supportHint")}
+            />
             <button
               onClick={() => void logout()}
               className="flex w-full items-center gap-3 px-5 py-4 text-left active:bg-muted/40"
@@ -228,7 +247,7 @@ function ProfilePage() {
         </div>
 
         <p translate="no" className="mt-6 text-center text-[10px] text-muted-foreground">
-          {t("profile.version")}
+          {walletOnly ? "FastLink · TEST 只读预览" : t("profile.version")}
         </p>
       </div>
     </MobileShell>

@@ -1,3 +1,5 @@
+import { isWalletOnlyPreview } from "@/lib/launch-readonly-policy";
+import { PreviewConvertPage } from "@/components/WalletPreviewViews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/convert")({
       },
     ],
   }),
-  component: ConvertPage,
+  component: () => (isWalletOnlyPreview() ? <PreviewConvertPage /> : <ConvertPage />),
 });
 
 export function ConvertPage() {

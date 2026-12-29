@@ -1,0 +1,20 @@
+// Known presentation routes only. This does not authorize any API request.
+export const walletPreviewPages = new Set([
+  "/",
+  "/auth",
+  "/cards",
+  "/assets/digital",
+  "/assets/fiat",
+  "/assets/cards",
+  "/history",
+  "/profile",
+  "/kyc",
+  "/pay",
+  "/card-pay",
+  "/merchant-pay",
+  "/connect",
+  "/deposit",
+  "/withdraw",
+  "/transfer",
+  "/convert",
+]);

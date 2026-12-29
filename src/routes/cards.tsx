@@ -60,7 +60,8 @@ export const Route = createFileRoute("/cards")({
     ],
   }),
   component: function CardsRouteComponent() {
-    return <LaunchReadOnlyCards requestedCardId={Route.useSearch().cardId} />;
+    const { cardId } = Route.useSearch();
+    return isWalletOnlyPreview() ? <CardsPage /> : <LaunchReadOnlyCards requestedCardId={cardId} />;
   },
 });
 
@@ -129,7 +130,7 @@ export function CardsPage() {
     refreshCardData();
   }, [invalidate]);
   const virtualCardCreate = useVirtualCardCreate(
-    session,
+    walletOnly ? null : session,
     virtualCardInput,
     acceptCreatedCard,
     invalidateUnconfirmedCreate,
@@ -159,7 +160,7 @@ export function CardsPage() {
     refreshCardData();
   }, [invalidate]);
   const cardRenew = useCardRenew(
-    session,
+    walletOnly ? null : session,
     current,
     acceptRenewedCard,
     invalidateUnconfirmedRenewal,
@@ -186,7 +187,7 @@ export function CardsPage() {
     refreshCardData();
   }, [invalidate]);
   const cardReplace = useCardReplace(
-    session,
+    walletOnly ? null : session,
     current,
     replacementReason,
     acceptReplacementCard,
@@ -224,7 +225,7 @@ export function CardsPage() {
     [limitDraft],
   );
   const cardLimitsMutation = useCardLimitsMutation(
-    session,
+    walletOnly ? null : session,
     current,
     cardLimits.limits,
     cardLimitsInput,
@@ -250,7 +251,7 @@ export function CardsPage() {
     refreshCardData();
   }, [invalidate]);
   const cardStatusMutation = useCardStatusMutation(
-    session,
+    walletOnly ? null : session,
     current,
     cardStatusAction,
     acceptStatusUpdate,
@@ -271,7 +272,7 @@ export function CardsPage() {
     [refreshCards],
   );
   const cardActivation = useCardActivation(
-    session,
+    walletOnly ? null : session,
     current,
     acceptActivatedCard,
     invalidateSession,
@@ -369,14 +370,14 @@ export function CardsPage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Railway Backend
+              我的卡片
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold">{t("cards.myCards")}</h1>
           </div>
-          {virtualCardCreate.allowed && (
+          {(virtualCardCreate.allowed || walletOnly) && (
             <button
               onClick={() => void issueVirtual()}
-              disabled={busy || !issueScopeReady || !virtualCardCreate.canSubmit}
+              disabled={walletOnly || busy || !issueScopeReady || !virtualCardCreate.canSubmit}
               className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-[11px] font-semibold text-primary disabled:opacity-60"
             >
               <Plus className="h-3.5 w-3.5" /> {t("cards.issueNew")}
@@ -389,9 +390,7 @@ export function CardsPage() {
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
               {error}
-              {cards.length === 0
-                ? " · No stale card data displayed."
-                : " · Loaded cards remain scoped to the current session."}
+              {cards.length === 0 ? " · 未显示过期卡片数据。" : " · 仅展示当前账户的卡片。"}
             </span>
           </div>
         )}
@@ -405,9 +404,7 @@ export function CardsPage() {
         {!loading && !error && cards.length === 0 && (
           <div className="mt-8 rounded-2xl border border-dashed border-border/60 p-8 text-center">
             <CreditCard className="mx-auto h-7 w-7 text-muted-foreground" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              No cards returned by Railway Backend.
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">当前账户未返回卡片记录。</p>
           </div>
         )}
 
@@ -443,7 +440,7 @@ export function CardsPage() {
                 className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-border/60 bg-surface/60 py-3 text-xs font-semibold disabled:opacity-50"
               >
                 {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-                {loadingMore ? "Loading more cards…" : "Load more cards"}
+                {loadingMore ? "正在读取更多卡片…" : "更多卡片"}
               </button>
             )}
 
@@ -458,24 +455,27 @@ export function CardsPage() {
               )}
               <div className="relative text-white">
                 <p className="text-[10px] uppercase tracking-widest text-white/60">
-                  FastLink · {current.type}
+                  FastLink ·{" "}
+                  {current.type === "virtual"
+                    ? "虚拟卡"
+                    : current.type === "physical"
+                      ? "实体卡"
+                      : "卡片"}
                 </p>
                 <p className="mt-1 text-xs font-semibold">{current.alias ?? "FastLink Card"}</p>
-                <p className="mt-8 font-mono text-xl font-semibold tracking-[0.35em]">
+                <p className="mt-8 font-mono text-base font-semibold tracking-[0.2em] whitespace-nowrap">
                   •••• •••• •••• {current.last4 || "••••"}
                 </p>
                 <div className="mt-6 flex items-end justify-between">
                   <div>
-                    <p className="text-[9px] uppercase tracking-widest text-white/60">
-                      Session scope
-                    </p>
-                    <p className="max-w-40 truncate text-xs font-semibold">Authenticated</p>
+                    <p className="text-[9px] uppercase tracking-widest text-white/60">账户归属</p>
+                    <p className="max-w-40 truncate text-xs font-semibold">当前登录账户</p>
                   </div>
                   <div>
                     <p className="text-[9px] uppercase tracking-widest text-white/60">
                       {t("cards.expiry")}
                     </p>
-                    <p className="text-xs font-semibold">{current.expiry}</p>
+                    <p className="text-xs font-semibold">{displayCardExpiry(current.expiry)}</p>
                   </div>
                 </div>
               </div>
@@ -483,14 +483,17 @@ export function CardsPage() {
 
             <div className="mt-4">
               {walletOnly && (
-                <p className="text-xs text-muted-foreground">
-                  Balance and limits unavailable in this read-only preview.
-                </p>
+                <div className="rounded-2xl bg-gradient-card p-5">
+                  <p className="text-xs text-muted-foreground">卡片可用余额</p>
+                  <p className="mt-2 font-display text-2xl">—</p>
+                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                    余额、限额和交易记录尚未开放。下方基础资料为当前账户已保存的卡片记录，暂未接通实时卡服务。
+                  </p>
+                </div>
               )}
               {cardBalance.loading && (
                 <div className="flex items-center gap-2 rounded-2xl border border-border/60 bg-surface/60 p-4 text-xs text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" /> Loading selected Card
-                  balance
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" /> 正在读取卡片余额
                 </div>
               )}
               {!cardBalance.loading && cardBalance.error && (
@@ -543,7 +546,20 @@ export function CardsPage() {
                 )}
               </div>
               <div className="mt-3">
-                <Metric label="Status" value={current.status.toUpperCase()} />
+                <Metric
+                  label="卡片状态"
+                  value={
+                    (
+                      {
+                        active: "使用中",
+                        frozen: "已冻结",
+                        pending: "待激活",
+                        closed: "已关闭",
+                        failed: "失败",
+                      } as Record<string, string>
+                    )[current.status] || "未知状态"
+                  }
+                />
               </div>
             </div>
 
@@ -551,20 +567,20 @@ export function CardsPage() {
               {current.status === "pending" && cardActivation.allowed && (
                 <CardAction
                   onClick={() => void activateCurrent()}
-                  disabled={busy || !cardActivation.canSubmit}
+                  disabled={walletOnly || busy || !cardActivation.canSubmit}
                   label={
                     cardActivation.conflictPending
                       ? "Refresh Card first"
                       : cardActivation.retryPending
                         ? "Retry activation"
-                        : "Activate card"
+                        : "激活卡片（未开放）"
                   }
                   icon={<Zap className="h-5 w-5" />}
                 />
               )}
               <CardAction
                 onClick={() => void toggleFrozen()}
-                disabled={busy || !cardStatusMutation.canSubmit}
+                disabled={walletOnly || busy || !cardStatusMutation.canSubmit}
                 label={
                   cardStatusMutation.conflictPending
                     ? "Refresh Card first"
@@ -588,39 +604,39 @@ export function CardsPage() {
                 label={t("cards.refresh")}
                 icon={<RefreshCw className="h-5 w-5" />}
               />
-              {cardRenew.allowed && (
+              {(cardRenew.allowed || walletOnly) && (
                 <CardAction
                   onClick={() => void renewCurrent()}
-                  disabled={busy || !cardRenew.canSubmit}
-                  label={cardRenew.conflictPending ? "Refresh Cards first" : "Renew card"}
+                  disabled={walletOnly || busy || !cardRenew.canSubmit}
+                  label={cardRenew.conflictPending ? "Refresh Cards first" : "续卡（未开放）"}
                   icon={<CalendarClock className="h-5 w-5" />}
                 />
               )}
-              {cardReplace.allowed && (
+              {(cardReplace.allowed || walletOnly) && (
                 <CardAction
                   onClick={() => void replaceCurrent()}
-                  disabled={busy || !cardReplace.canSubmit}
-                  label={cardReplace.conflictPending ? "Refresh Cards first" : "Replace card"}
+                  disabled={walletOnly || busy || !cardReplace.canSubmit}
+                  label={cardReplace.conflictPending ? "Refresh Cards first" : "换卡（未开放）"}
                   icon={<Repeat2 className="h-5 w-5" />}
                 />
               )}
             </div>
 
-            {cardReplace.allowed && (
+            {(cardReplace.allowed || walletOnly) && (
               <label className="mt-3 block rounded-2xl border border-border/60 bg-surface/60 p-4 text-xs">
-                <span className="font-semibold">Replacement reason</span>
+                <span className="font-semibold">换卡原因</span>
                 <select
                   value={replacementReason}
                   onChange={(event) =>
                     setReplacementReason(event.target.value as CardReplacementReason)
                   }
-                  disabled={busy}
+                  disabled={walletOnly || busy}
                   className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-60"
                 >
-                  <option value="LOST">Lost</option>
-                  <option value="STOLEN">Stolen</option>
-                  <option value="DAMAGED">Damaged</option>
-                  <option value="OTHER">Other</option>
+                  <option value="LOST">遗失</option>
+                  <option value="STOLEN">被盗</option>
+                  <option value="DAMAGED">损坏</option>
+                  <option value="OTHER">其他</option>
                 </select>
               </label>
             )}
@@ -630,21 +646,24 @@ export function CardsPage() {
                 {t("cards.details")}
               </p>
               <div className="mt-3 divide-y divide-border">
-                <Detail
-                  label={t("cards.number")}
-                  value={`•••• ${current.last4 || "Unavailable"}`}
-                />
-                <Detail label={t("cards.expiry")} value={current.expiry} />
-                <Detail label={t("cards.pin")} value="Unavailable" />
-                <Detail label={t("cards.cvv")} value="Unavailable" />
+                <Detail label={t("cards.number")} value={`•••• ${current.last4 || "未提供"}`} />
+                <Detail label={t("cards.expiry")} value={displayCardExpiry(current.expiry)} />
+                <Detail label={t("cards.pin")} value="暂不展示" />
+                <Detail label={t("cards.cvv")} value="暂不展示" />
               </div>
               <p className="mt-4 text-[10px] leading-relaxed text-muted-foreground">
-                PIN, CVV, physical-card application, and card funding are disabled because the
-                Railway Backend end-user API does not expose those contracts.
+                当前仅展示卡片基础资料，不展示 PIN 或 CVV；实体卡申请、充值与真实卡操作未开放。
               </p>
             </div>
 
-            {!walletOnly && (
+            {walletOnly ? (
+              <section className="mt-4 rounded-2xl border border-border/60 bg-surface/60 p-5">
+                <h2 className="text-sm font-semibold">卡片动态</h2>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  卡片交易与生命周期记录暂未接通。
+                </p>
+              </section>
+            ) : (
               <CardTimelinePanel
                 timeline={cardTimeline}
                 disabled={busy}
@@ -657,6 +676,10 @@ export function CardsPage() {
       </div>
     </MobileShell>
   );
+}
+
+function displayCardExpiry(value: string) {
+  return /^\d{2}\/\d{2,4}$/.test(value) ? value : "未提供";
 }
 
 function CardTimelinePanel({

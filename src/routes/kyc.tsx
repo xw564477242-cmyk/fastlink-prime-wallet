@@ -1,3 +1,5 @@
+import { isWalletOnlyPreview } from "@/lib/launch-readonly-policy";
+import { PreviewKycPage } from "@/components/WalletPreviewViews";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, Clock3, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { MobileShell, StatusBar } from "@/components/MobileShell";
@@ -12,7 +14,7 @@ export const Route = createFileRoute("/kyc")({
       { name: "description", content: "Read-only KYC review status from FastLink Backend." },
     ],
   }),
-  component: KycPage,
+  component: () => (isWalletOnlyPreview() ? <PreviewKycPage /> : <KycPage />),
 });
 
 const statusPresentation = {
